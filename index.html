@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nmap Master</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="cursor">$</span>&nbsp;nmap<span class="dim">-master</span></div>
+  <nav class="nav" id="nav">
+    <button data-view="home" class="active">Home</button>
+    <button data-view="learn">Learn</button>
+    <button data-view="drill">Drill</button>
+    <button data-view="stats">Stats</button>
+    <button data-view="sheet">Cheat sheet</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+  <div class="hdr-right">
+    <span class="badge" id="dueBadge" title="Cards due for review">due 0</span>
+    <span class="badge alt" id="masteryBadge" title="Overall mastery">0%</span>
+  </div>
+</header>
+
+<main>
+  <!-- ============ HOME ============ -->
+  <section class="view active" id="view-home">
+    <div class="hero">
+      <h1>Become an nmap master.</h1>
+      <p class="sub">PenTest+ / CPTS-style scenarios. You type the real command. A flag-aware parser grades it and tells you exactly what you missed. What PenTest+ asks for is taught first.</p>
+      <div class="statrow" id="homeStats"></div>
+      <div class="exam" id="examPanel"></div>
+      <div class="modes">
+        <button class="btn primary" id="btnStartLearn">Learn a set &nbsp;<kbd>&crarr;</kbd></button>
+        <button class="btn" id="btnStartDue">Review due</button>
+        <button class="btn" id="btnStartWeak">Drill weak spots</button>
+        <button class="btn" id="btnStartNew">Only new material</button>
+        <button class="btn ghost" id="btnStartBlitz">10-question blitz</button>
+      </div>
+    </div>
+    <h2 class="sect">Sections &mdash; pick one to learn it</h2>
+    <div class="topicgrid" id="topicGrid"></div>
+  </section>
+
+  <!-- ============ LEARN SETUP ============ -->
+  <section class="view" id="view-learn">
+    <h1>Learn a set</h1>
+    <p class="sub">Pick a section and a number. You get the next questions you have not met, PenTest+
+      exam material first, with a few that are due for review mixed in. You work through them in
+      rounds: every one you get right is locked in, and the rest come back next round until you have
+      answered the whole set correctly.</p>
+    <h2 class="sect">Section</h2>
+    <div class="pickgrid" id="learnTopics"></div>
+    <h2 class="sect">Question types</h2>
+    <div class="pickgrid" id="learnFormats"></div>
+    <h2 class="sect">How many questions</h2>
+    <div class="pickgrid" id="learnCounts"></div>
+    <p class="sub learn-avail" id="learnAvail"></p>
+    <div class="actions">
+      <button class="btn primary" id="btnLearnGo">Start learning &nbsp;<kbd>&crarr;</kbd></button>
+    </div>
+  </section>
+
+  <!-- ============ DRILL ============ -->
+  <section class="view" id="view-drill">
+    <div class="drillbar">
+      <div class="sessprog"><div class="sessprog-fill" id="sessFill"></div></div>
+      <div class="sessmeta"><span id="sessCount">0 / 0</span> <span class="dot">&middot;</span> <span id="sessScore">0 correct</span>
+        <button class="btn tiny ghost" id="btnEndSession">End session</button></div>
+      <div class="pips hidden" id="pips"></div>
+    </div>
+
+    <div class="card out hidden" id="outCard">
+      <div class="out-label">scan output</div>
+      <pre class="nmapout" id="qOutput"></pre>
+    </div>
+
+    <div class="card q" id="qCard">
+      <div class="chips" id="qChips"></div>
+      <div class="qprompt" id="qPrompt"></div>
+      <div class="answerbox">
+        <label class="termline" for="answerInput"><span class="ps1" id="ps1">$</span>
+          <input id="answerInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 placeholder="type the command..." />
+        </label>
+        <div class="actions">
+          <button class="btn primary" id="btnCheck">Check &nbsp;<kbd>&crarr;</kbd></button>
+          <button class="btn" id="btnHint">Hint &nbsp;<kbd>ctrl+h</kbd></button>
+          <button class="btn ghost" id="btnReveal" title="Or press Enter with the answer box empty">Give up &nbsp;<kbd>&crarr; on blank</kbd></button>
+        </div>
+        <div class="hintbox hidden" id="hintBox"></div>
+      </div>
+    </div>
+
+    <div class="card fb hidden" id="fbCard">
+      <div class="fb-q" id="fbPrompt"></div>
+      <div class="verdict" id="fbVerdict"></div>
+      <div class="learnnote hidden" id="fbLearn"></div>
+      <div class="difftable" id="fbDiff"></div>
+      <div class="canon">
+        <div class="canon-label">Reference answer</div>
+        <pre class="canon-cmd" id="fbAnswer"></pre>
+        <div class="canon-alts" id="fbAlts"></div>
+      </div>
+      <div class="explain" id="fbExplain"></div>
+      <div class="why" id="fbWhy"></div>
+      <div class="actions">
+        <button class="btn primary" id="btnNext">Next &nbsp;<kbd>&crarr;</kbd></button>
+        <button class="btn ghost" id="btnOverride" title="Mark this as correct anyway">Count as correct</button>
+      </div>
+    </div>
+
+    <div class="card round hidden" id="roundCard">
+      <h2 id="roundTitle">Round complete</h2>
+      <div class="statrow" id="roundStats"></div>
+      <div id="roundList"></div>
+      <div class="actions">
+        <button class="btn primary" id="btnRoundNext">Next round &nbsp;<kbd>&crarr;</kbd></button>
+      </div>
+    </div>
+
+    <div class="card done hidden" id="doneCard">
+      <h2 id="doneTitle">Session complete</h2>
+      <div class="statrow" id="doneStats"></div>
+      <div id="doneReview"></div>
+      <p class="sub done-next hidden" id="doneNext"></p>
+      <div class="actions">
+        <button class="btn primary" id="btnAgain">Another session &nbsp;<kbd>&crarr;</kbd></button>
+        <button class="btn hidden" id="btnRepeat">Repeat this set</button>
+        <button class="btn ghost" id="btnHome">Home</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STATS ============ -->
+  <section class="view" id="view-stats">
+    <h1>Progress</h1>
+    <div class="statrow" id="statsTop"></div>
+    <div class="exam" id="statsExam"></div>
+    <h2 class="sect">Mastery by topic</h2>
+    <div id="statsTopics"></div>
+    <h2 class="sect">Card maturity</h2>
+    <div id="statsBuckets"></div>
+    <h2 class="sect">Your weakest questions</h2>
+    <div id="statsWeak"></div>
+    <h2 class="sect">Recent attempts</h2>
+    <div id="statsRecent"></div>
+  </section>
+
+  <!-- ============ CHEAT SHEET ============ -->
+  <section class="view" id="view-sheet">
+    <h1>Flag reference</h1>
+    <p class="sub">Every option the grader knows about &mdash; search it, or use it to pre-study a topic.
+      A <b>PenTest+</b> label marks the options your course or your practice exam uses; the rest are for
+      CPTS and real work.</p>
+    <input class="search" id="sheetSearch" type="search" placeholder="search flags and descriptions..." spellcheck="false">
+    <div id="sheetBody"></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="view" id="view-settings">
+    <h1>Settings</h1>
+    <h2 class="sect">Topics in rotation</h2>
+    <div class="checkgrid" id="setTopics"></div>
+    <h2 class="sect">Question formats</h2>
+    <div class="checkgrid" id="setTypes"></div>
+    <h2 class="sect">Difficulty</h2>
+    <div class="checkgrid" id="setDiff"></div>
+    <h2 class="sect">Session length</h2>
+    <div class="row"><input type="number" id="setLen" min="5" max="60" step="5" class="num"> questions per session</div>
+    <h2 class="sect">Grading</h2>
+    <label class="check"><input type="checkbox" id="setStrictTarget"> Require the exact target from the scenario</label>
+    <label class="check"><input type="checkbox" id="setRequireNmap"> Require the command to start with <code>nmap</code></label>
+    <h2 class="sect">Your data</h2>
+    <p class="sub">Progress lives in this browser's local storage. Export it if you want a backup.</p>
+    <div class="actions">
+      <button class="btn" id="btnExport">Export progress</button>
+      <button class="btn" id="btnImport">Import progress</button>
+      <button class="btn danger" id="btnReset">Reset all progress</button>
+    </div>
+    <textarea class="io hidden" id="ioBox" spellcheck="false"></textarea>
+  </section>
+</main>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="js/flags.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/grader.js"></script>
+<script src="js/exam.js"></script>
+<script src="js/srs.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
